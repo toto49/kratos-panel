@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { apiFetch } from "../../utils/api.tsx";
+import { useNodesStatus } from "../../queries/nodesStatus";
 
 export interface PluginField {
     key: string;
@@ -32,6 +33,9 @@ export default function PluginsView() {
     const [error, setError] = useState<string | null>(null);
     const [selectedPlugin, setSelectedPlugin] = useState<Plugin | null>(null);
     const [ajouterService, setAjouterService] = useState<Plugin | null>(null);
+    const [selectedNodeId, setSelectedNodeId] = useState<string>("");
+
+    const { data: nodes, isLoading: nodesLoading, error: nodesError } = useNodesStatus();
 
     const loadPlugins = async () => {
         try {
@@ -81,7 +85,7 @@ export default function PluginsView() {
                 {plugins.map((plugin) => (
                     <div onClick={()=> setSelectedPlugin(plugin)}
                         key={plugin.id}
-                        className="p-4 rounded-lg bg-bg-card "
+                        className="p-4 rounded-lg bg-bg-card cursor-pointer "
                     >
                         <div className="flex items-center justify-between">
                             <h2 className="font-semibold text-white">{plugin.name}</h2>
@@ -187,7 +191,7 @@ export default function PluginsView() {
                         <div className="flex justify-end pt-3 border-t border-border-color">
                             <button
                                 type="button"
-                                onClick={() => {setSelectedPlugin(null); setAjouterService(selectedPlugin)}}
+                                onClick={() => {setSelectedPlugin(null); setSelectedNodeId(""); setAjouterService(selectedPlugin)}}
                                 className="px-4 py-2 rounded-lg text-sm font-medium bg-zinc-800 hover:bg-zinc-700 text-white cursor-pointer"
                             >
                                 ajouter services
@@ -235,8 +239,49 @@ export default function PluginsView() {
                                 ✕
                             </button>
                         </div>
-                        <select></select>
-                        <input type={"text"} placeholder={"Nom du service"}/>
+                        <form className="space-y-4">
+                            <div className="space-y-2">
+                                <select
+                                    value={selectedNodeId}
+                                    onChange={(e) => setSelectedNodeId(e.target.value)}
+                                    disabled={nodesLoading || !nodes?.length}
+                                    className="w-full rounded-lg bg-bg-input border border-border-color px-3.5 py-2.5 text-sm text-text-main focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-all shadow-sm"
+                                >
+                                    {nodesLoading ? (
+                                        <option value="">Chargement des serveurs...</option>
+                                    ) : !nodes || nodes.length === 0 ? (
+                                        <option value="">Aucun serveur disponible</option>
+                                    ) : (
+                                        <>
+                                            <option value="" disabled>
+                                                Sélectionner un serveur
+                                            </option>
+                                            {nodes.map((node) => (
+                                                <option key={node.id} value={node.id}>
+                                                    {node.name} ({node.fqdn}) — {node.isOnline ? "En ligne" : "Hors ligne"}
+                                                </option>
+                                            ))}
+                                        </>
+                                    )}
+                                </select>
+                                {nodesError && (
+                                    <p className="text-xs text-red-400">{nodesError.message}</p>
+                                )}
+                            </div>
+                            <input
+                                type="text"
+                                placeholder="Nom du service"
+                                className="w-full rounded-lg bg-bg-input border border-border-color px-3.5 py-2.5 text-sm text-text-main placeholder-text-muted focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-all shadow-sm"
+                            />
+                            <div className="flex justify-end pt-3 border-t border-border-color">
+                                <button
+                                    type="submit"
+                                    className="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
+                                >
+                                    Ajouter
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
 
